@@ -74,7 +74,7 @@ if (! defined('__TYPECHO_ROOT_DIR__')) {
             </li>
           <?php else: // 有子分类 
           ?>
-            <?php $isParentActive = isCategoryOrChildActive($childCategories[$cat['mid']]) ?>
+            <?php $isParentActive = $isActive || isCategoryOrChildActive($childCategories[$cat['mid']]) ?>
             <li class="nav-item">
               <a class="nav-a <?php echo $isParentActive ? 'active' : '' ?>" href="<?php echo $cat['permalink']; ?>"
                 title="<?php echo $cat['name']; ?>" target="_self"><?php echo $cat['name']; ?><i

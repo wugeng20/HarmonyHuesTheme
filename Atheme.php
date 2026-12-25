@@ -433,7 +433,7 @@ $this->need('components/header.php');
 </style>
 <!--主体st-->
 <main class="theme-page">
-  <div class="container p-1 p-md-2">
+  <div class="container p-1 p-md-2 mt-2">
     <section class="card theme-hero">
       <div class="theme-hero-media">
         <img src="<?php echo getImgLink($this); ?>" alt="<?php $this->title() ?>">

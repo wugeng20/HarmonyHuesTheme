@@ -668,7 +668,7 @@ $linksFallbackImg = getAssets('assets/images/blogimg.webp', false); // 头像默
   }
 </style>
 <main class="links-page">
-  <div class="container p-1 p-md-2">
+  <div class="container p-1 p-md-2 mt-2">
     <section class="card links-hero">
       <div class="links-hero-main">
         <span class="links-kicker">Friends · 友情链接</span>

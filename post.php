@@ -11,22 +11,14 @@ if (! defined('__TYPECHO_ROOT_DIR__')) {
   exit;
 }
 
-$isSidebar = $this->fields->showSidebar;
-$indexLayout = $this->options->indexLayout;
-if ((empty($isSidebar) || $isSidebar !== false) && $isSidebar != '0' && $indexLayout != '1') {
-  $isSidebar = true;
-} else {
-  $isSidebar = (bool) $isSidebar;
-}
-
-$isSidebar = $this->options->indexLayout ? false : $isSidebar;
+$isSidebar = hh_should_show_sidebar($this);
 
 $this->need('components/header.php');
 ?>
 
 <!--主体st-->
 <main>
-  <div class="container py-2 px-0">
+  <div class="container p-1 p-md-2 mt-2">
     <!-- 面包屑（启用封面时由封面内部输出） -->
     <?php if (! usePostCover($this)): ?>
       <?php $this->need('components/breadcrumb.php'); ?>

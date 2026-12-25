@@ -26,7 +26,7 @@ function themeFields($layout)
         ),
         '1',
         _t('侧边栏显示'),
-        _t('介绍：选择当前文章页是否显示侧边栏，默认显示侧边栏，<b style="color:red;">单栏布局模式下侧边栏会自动隐藏</b>')
+        _t('默认双栏。选「单栏」后本页隐藏侧边栏；<b style="color:red;">整体布局为单栏时，这里选双栏也不会显示侧边栏</b>。')
     );
     $layout->addItem($showSidebar);
 
@@ -40,7 +40,7 @@ function themeFields($layout)
         ),
         'post',
         _t('文章类型'),
-        _t('介绍：选择当前文章类型，默认为文章')
+        _t('文章＝常规图文卡片；图片＝首页显示为相册拼贴卡片，自动取文章内前 3 张图做预览，并显示「N 图」角标。')
     );
     $layout->addItem($articleType);
 
@@ -53,7 +53,7 @@ function themeFields($layout)
         ),
         '0',
         _t('文章置顶'),
-        _t('介绍：选择当前文章是否置顶，默认不置顶，分类隐藏的文章不生效')
+        _t('置顶文章会排在列表最前并带「置顶」标记；被分类隐藏的文章不参与置顶。')
     );
     $layout->addItem($articleTop);
 
@@ -61,11 +61,9 @@ function themeFields($layout)
         'keywords',
         NULL,
         NULL,
-        _t('SEO关键词（非常重要！）'),
-        _t('介绍：用于设置当前页SEO关键词 <br />
-注意：多个关键词使用英文逗号进行隔开 <br />
-例如：Typecho,Typecho主题,Typecho模板 <br />
-其他：如果不填写此项，则默认取文章标签')
+        _t('SEO 关键词'),
+        _t('用英文逗号分隔，例如：Typecho,Typecho主题,Typecho模板。<br />
+留空时自动使用文章标签，建议 2–5 个词。')
     );
     $layout->addItem($keywords);
 
@@ -73,10 +71,9 @@ function themeFields($layout)
         'description',
         NULL,
         NULL,
-        _t('SEO描述语（非常重要！）'),
-        _t('介绍：用于设置当前页SEO描述语，推荐100字以内 <br />
-注意：SEO描述语不应当过长也不应当过少 <br />
-其他：如果不填写此项，则默认截取文章片段')
+        _t('SEO 描述'),
+        _t('概括本页内容，建议 80–120 字。<br />
+留空时自动截取正文片段，过短或过长都不利于搜索结果展示。')
     );
     $layout->addItem($description);
 
@@ -84,9 +81,8 @@ function themeFields($layout)
         'abstract',
         NULL,
         NULL,
-        _t('自定义摘要（非必填）'),
-        _t('填写时：将会显示填写的摘要，推荐100字以内 <br />
-不填写时：默认取文章里的内容，<b style="color:red;">图片格式推荐填写15以内字符</b>')
+        _t('自定义摘要'),
+        _t('显示在首页卡片标题下方，建议 50 字以内，否则卡片内会被截断；留空时取正文开头。')
     );
     $layout->addItem($abstract);
 
@@ -94,13 +90,12 @@ function themeFields($layout)
         'thumb',
         NULL,
         NULL,
-        _t('自定义缩略图（非必填）'),
-        _t('填写时：将会显示填写的文章缩略图 <br>
-不填写时：<br>
-1、若文章有图片则取文章内图片 <br />
-2、若文章无图片，并且外观设置里未填写·自定义缩略图·选项，则取模板自带图片 <br />
-3、若文章无图片，并且外观设置里填写了·自定义缩略图·选项，则取自定义缩略图图片 <br />
-4、<b style="color:red;">图片格式：支持填写3个自定义缩略图，一行一个URL</b>')
+        _t('自定义缩略图'),
+        _t('一行一个图片 URL，最多 3 个（图片类型会拼成相册）。<br />
+留空时的取值顺序：<br />
+1. 文章内第一张图；<br />
+2. 外观设置中的「默认缩略图」；<br />
+3. 主题自带的占位图。')
     );
     $layout->addItem($thumb);
 }

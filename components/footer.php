@@ -41,26 +41,37 @@ function generateCopyright($siteCreationDate = '')
     <?php else: ?>
       <div class="footer-left">
         <div class="footer-copyright py-2">
-          <div>© <?php echo generateCopyright($this->options->sitedate); ?> Designed by <a
-              href="<?php $this->options->siteUrl(); ?>" title="<?php $this->options->title() ?>"
-              target="_blank"><?php $this->options->title() ?></a> &Iota; <a
-              href="<?php echo getSitePath('privacy.html'); ?>" title="<?php $this->options->title() ?>隐私政策"
-              target="_blank">隐私政策</a> &Iota; <a href="<?php echo getSitePath('copyright-license.html'); ?>"
-              title="<?php $this->options->title() ?>版权协议" target="_blank">版权协议</a> &Iota;
-            <a href="<?php echo getSitePath('sitemap.xml'); ?>" title="<?php $this->options->title() ?>站点地图"
-              target="_blank">站点地图</a> &Iota; <a href="<?php $this->options->feedUrl(); ?>"
+          <p class="footer-line">
+            <span class="footer-item">© <?php echo generateCopyright($this->options->sitedate); ?></span>
+            <a class="footer-item" href="<?php $this->options->siteUrl(); ?>" title="<?php $this->options->title() ?>"
+              target="_blank"><?php $this->options->title(); ?></a>
+            <a class="footer-item" href="<?php echo getSitePath('privacy.html'); ?>"
+              title="<?php $this->options->title() ?>隐私政策" target="_blank">隐私政策</a>
+            <a class="footer-item" href="<?php echo getSitePath('copyright-license.html'); ?>"
+              title="<?php $this->options->title() ?>版权协议" target="_blank">版权协议</a>
+            <a class="footer-item" href="<?php echo getSitePath('sitemap.xml'); ?>"
+              title="<?php $this->options->title() ?>站点地图" target="_blank">站点地图</a>
+            <a class="footer-item" href="<?php $this->options->feedUrl(); ?>"
               title="<?php $this->options->title() ?>RSS" target="_blank">RSS</a>
-          </div>
-          <div></div>
-          <div>Powered
-            by <a href="//typecho.org/" title="Typecho" target="_blank">Typecho</a> & <a
-              href="<?php echo getSitePath('harmonyhues.html'); ?>" title="Harmony Hues 主题" target="_self">Harmony
-              Hues</a><?php $this->options->icp(); ?> &Iota;
-            <a href="https://ipv6test.wcode.net/?q=<?php $this->options->siteUrl(); ?>" title="本站支持IPv6访问"
-              target='_blank'>本站支持IPv6访问</a> &Iota; <a
-              href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" title="CC BY-NC-SA 4.0"
-              target="_blank">CC-BY-NC-SA 4.0</a>
-          </div>
+          </p>
+          <p class="footer-line">
+            <span class="footer-item">Powered by <a href="//typecho.org/" title="Typecho" target="_blank">Typecho</a>
+              <span class="footer-amp">&amp;</span>
+              <a href="<?php echo getSitePath('harmonyhues.html'); ?>" title="Harmony Hues 主题"
+                target="_self">Harmony Hues</a></span>
+            <span class="footer-version" title="主题版本">v<?php echo getVersion(); ?></span>
+            <?php
+            // 部分站点在 ICP 文案前存了一个多余的 &Iota;（希腊字母 Ι），这里统一去掉
+            $hhIcp = trim(preg_replace('/^(?:&Iota;|&iota;|\x{0399}|\s)+/u', '', (string) $this->options->icp));
+            if ($hhIcp !== ''):
+            ?>
+              <span class="footer-item footer-icp"><?php echo $hhIcp; ?></span>
+            <?php endif; ?>
+            <a class="footer-item" href="https://ipv6test.wcode.net/?q=<?php $this->options->siteUrl(); ?>"
+              title="本站支持IPv6访问" target="_blank">本站支持 IPv6 访问</a>
+            <a class="footer-item" href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans"
+              title="CC BY-NC-SA 4.0" target="_blank">CC BY-NC-SA 4.0</a>
+          </p>
         </div>
       </div>
       <div class="footer-right d-flex flex-column">
@@ -83,6 +94,39 @@ function generateCopyright($siteCreationDate = '')
 <?php endif; ?>
 </footer>
 <!--手机导航栏-->
+<?php
+$hhMobileMenuTags = array();
+$this->widget('Widget_Metas_Tag_Cloud', 'ignoreZeroCount=1&limit=10')->to($hhMobileMenuTagCloud);
+if ($hhMobileMenuTagCloud->have()) {
+  while ($hhMobileMenuTagCloud->next()) {
+    ob_start();
+    $hhMobileMenuTagCloud->permalink();
+    $hhMobileMenuTagUrl = ob_get_clean();
+
+    ob_start();
+    $hhMobileMenuTagCloud->name();
+    $hhMobileMenuTagName = ob_get_clean();
+
+    $hhMobileMenuTags[] = array(
+      'name'  => (string) $hhMobileMenuTagName,
+      'url'   => (string) $hhMobileMenuTagUrl,
+      'count' => (int) $hhMobileMenuTagCloud->count,
+    );
+  }
+}
+
+$hhMobileMenuStat = Typecho_Widget::widget('Widget_Stat');
+$hhMobileMenuData = array(
+  'stats' => array(
+    'posts'      => (int) $hhMobileMenuStat->publishedPostsNum,
+    'tags'       => (int) $hhMobileMenuStat->tagsNum,
+    'categories' => (int) $hhMobileMenuStat->categoriesNum,
+    'comments'   => (int) $hhMobileMenuStat->publishedCommentsNum,
+  ),
+  'tags' => $hhMobileMenuTags,
+);
+?>
+<script type="application/json" id="hh-mobile-menu-data"><?php echo json_encode($hhMobileMenuData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
 <div id="mobile-nav"></div>
 <!--搜索框-->
 <?php $this->need('components/search.php'); ?>

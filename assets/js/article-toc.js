@@ -2,54 +2,63 @@
  * Harmony Hues主题
  *
  * @author  星语社长
- * @link  https://biibii.cn
+ * @link    https://biibii.cn
  * @update  2024-7-6 18:00:04
  * --------------------------------- */
-$(document).ready(function () {
-  // 获取所有标题的锚点元素
-  var headings = $('[id^="heading-"]');
-  // 获取所有目录项
-  var catalogItems = $('.atoc-list a');
+(function ($) {
+  'use strict';
 
-  // 设置 active 类的函数
-  setActiveCatalogItem = () => {
-    var scrollPosition = $(window).scrollTop() + 100; // 当前滚动位置 + 100px 偏移
+  $(function () {
+    var $window = $(window);
+    var $headings = $('[id^="heading-"]');
+    var $catalogItems = $('.atoc-list a');
 
-    // 遍历所有标题锚点
-    headings.each(function () {
-      var heading = $(this);
-      var headingId = heading.attr('id'); // 获取标题的 ID
-      var catalogItem = $('a[data-target="' + headingId + '"]'); // 获取对应的目录项
+    if (!$headings.length || !$catalogItems.length) {
+      return;
+    }
 
-      // 检查当前标题是否在视口中
-      if (heading.offset().top <= scrollPosition) {
-        // 移除所有目录项的 active 类
-        catalogItems.removeClass('active');
-        // 为当前目录项添加 active 类
-        catalogItem.addClass('active');
+    function setActiveCatalogItem() {
+      var scrollPosition = $window.scrollTop() + 100;
+      var $activeItem = $();
+
+      $headings.each(function () {
+        if ($(this).offset().top <= scrollPosition) {
+          $activeItem = $catalogItems.filter('[data-target="' + this.id + '"]');
+        }
+      });
+
+      $catalogItems.removeClass('active');
+      $activeItem.addClass('active');
+    }
+
+    var updatePending = false;
+    $window.on('scroll', function () {
+      if (updatePending) {
+        return;
       }
+      updatePending = true;
+      window.requestAnimationFrame(function () {
+        setActiveCatalogItem();
+        updatePending = false;
+      });
     });
-  };
 
-  setActiveCatalogItem(); // 初始化时设置 active 类
-
-  // 监听页面滚动事件
-  $(window).scroll(() => {
     setActiveCatalogItem();
-  });
 
-  // 不在文章视口消失
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      const $toc = $('.widget-toc-main');
-      entry.isIntersecting ? $toc.show() : $toc.hide();
+    // 不在文章视口消失
+    if (typeof window.IntersectionObserver !== 'function') {
+      return;
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        $('.widget-toc-main').toggle(entry.isIntersecting);
+      });
     });
+
+    var targetElement = document.querySelector('#post');
+    if (targetElement) {
+      observer.observe(targetElement);
+    }
   });
-
-  // 检查目标元素是否存在
-  const targetElement = document.querySelector('#post');
-  if (targetElement) {
-    observer.observe(targetElement);
-  }
-
-});
+})(jQuery);

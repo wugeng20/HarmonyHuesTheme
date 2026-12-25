@@ -50,76 +50,6 @@ foreach ($matches as $match) {
 $this->need('components/header.php');
 ?>
 <style>
-  .post-category-box {
-    opacity: 0;
-    animation: fade-in-top 0.5s 0.3s forwards;
-    -webkit-animation: fade-in-top 0.5s 0.3s forwards;
-  }
-
-  .post-category-box .post-category-title {
-    position: relative;
-    display: inline-block;
-    font-size: 1.5rem;
-    color: var(--font-color-main);
-    background-color: var(--bg-color-main);
-  }
-
-  .post-category-box .post-category-title::after {
-    content: "";
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    top: 8px;
-    left: 8px;
-    background-color: var(--font-color-main);
-    z-index: -1;
-  }
-
-  .post-item .post-cover {
-    background: var(--overlay-color-dark-1);
-  }
-
-  .post-item .post-cover .post-cover-box {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    border: 0;
-    border-radius: inherit;
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: 50% 50%;
-    background-clip: padding-box;
-  }
-
-  .post-item .post-cover .post-cover-mask {
-    --cover-mask-bg: #f8f8f8;
-    position: absolute;
-    bottom: -1px;
-    width: 60%;
-  }
-
-  .post-item .post-cover .post-cover-title {
-    position: absolute;
-    line-height: 2;
-    color: var(--font-color-main);
-  }
-
-  :root[data-theme=dark] {
-    .post-item .post-cover .post-cover-mask {
-      --cover-mask-bg: var(--bg-color-main);
-    }
-  }
-
-  .post-item:hover .post-cover .post-cover-mask {
-    --cover-mask-bg: var(--bg-color-main);
-  }
-
-  .post-meta-wrap .author-name {
-    line-height: 1;
-  }
-
   .text-overflow-base {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -127,20 +57,6 @@ $this->need('components/header.php');
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;
     white-space: normal;
-  }
-
-  @media (max-width: 992px) {
-    .post-category-box .post-category-title {
-      font-size: 1rem;
-    }
-
-    .post-item .post-cover .post-cover-mask {
-      bottom: -3px;
-    }
-
-    .post-item .post-cover .post-cover-title {
-      font-size: 0.85rem;
-    }
   }
 
   /* ===== 装备页：hero / 导航 / 卡片 ===== */
@@ -443,7 +359,7 @@ $this->need('components/header.php');
   }
   $eqCats = count($categories);
   ?>
-  <div class="container theme-main p-0">
+  <div class="container theme-main p-1 p-md-2 mt-2">
     <div class="p-2">
       <div class="card eq-hero">
         <div class="eq-hero-media">

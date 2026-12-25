@@ -114,44 +114,64 @@ function archiveDescriptionText($content, $length = 100)
   // 移除 HTML 标签
   $content = strip_tags($content);
 
+  // 还原正文中的 HTML 实体并压缩空白，避免摘要出现字面实体或换行截断
+  $content = trim(preg_replace('/\s+/u', ' ', html_entity_decode($content, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+
   // 截取前 100 个字符（UTF-8 安全）
   return mb_substr($content, 0, $length, 'UTF-8');
+}
+
+/** 输出摘要前统一解码实体并转义，避免自定义摘要被重复转义 */
+function escapeDescriptionText($text)
+{
+  return htmlspecialchars(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8');
 }
 ?>
 <div class="post-main">
   <div class="row no-gutters post-list">
     <?php while ($this->next()): ?>
       <?php if ($this->fields->articleType == 'image'): ?>
+        <?php
+        $allThumbs = getImgLink($this, 3, false);
+        $deckThumbs = is_array($allThumbs) ? array_values(array_filter($allThumbs)) : [];
+        $thumbCount = count($deckThumbs);
+        // 图片数量以正文实际渲染出的图片为准（自定义缩略图只负责挑封面）
+        $contentImgCount = (int) preg_match_all('/<img\b/i', parseContens((string) $this->content));
+        $totalThumbs = $contentImgCount > 0 ? $contentImgCount : $thumbCount;
+        ?>
         <div
           class="<?php echo $this->options->indexLayout ? 'col-6 col-md-3 col-xl-3' : 'col-6 col-md-4 col-xl-4'; ?> d-flex post-image-card">
           <div class="post-item d-flex flex-column m-1 m-md-2 p-0">
-            <div class="post-info d-flex flex-column align-content-center justify-content-between p-1 px-md-2 pt-md-2">
-              <div class="post-head">
-                <a href="<?php $this->permalink() ?>"
-                  title="<?php $this->title() ?>"><?php $this->sticky() ?><?php $this->title() ?></a>
-                <div class="post-description">
-                  <?php echo htmlspecialchars(mb_substr($this->fields->abstract ?: archiveDescriptionText($this->content), 0, 15, 'UTF-8'), ENT_QUOTES, 'UTF-8'); ?>
-                </div>
-              </div>
-              <div class="post-meta-wrap">
-                <div class="author-name">
-                  <?php $this->category('/'); ?></div>
-                <div class="post-meta">
-                  <time datetime="<?php $this->date('c'); ?>" class="post-meta-item"><?php $this->date('m-d'); ?></time>
-                </div>
-              </div>
-            </div>
-            <div class="post-cover">
-              <a href="<?php $this->permalink() ?>" title="<?php $this->title() ?>">
-                <?php $imgThumbs = getImgLink($this, 3, false); ?>
-                <!-- 遍历缩略图 -->
-                <?php foreach ($imgThumbs as $imgThumb): ?>
-                  <div class="post-cover-image">
+            <div class="post-cover post-deck is-<?php echo $thumbCount; ?>">
+              <a class="post-deck-link" href="<?php $this->permalink() ?>" title="<?php $this->title() ?>">
+                <?php foreach ($deckThumbs as $deckIndex => $imgThumb): ?>
+                  <span class="post-deck-item" style="--i:<?php echo $deckIndex; ?>">
                     <img class="lazy" src="<?php getLazyload(); ?>" data-original="<?php echo $imgThumb; ?>"
                       alt="<?php $this->title() ?>" />
-                  </div>
+                  </span>
                 <?php endforeach; ?>
               </a>
+              <?php if ($totalThumbs > 1): ?>
+                <span class="pi-count"><?php echo $totalThumbs; ?> 张</span>
+              <?php endif; ?>
+            </div>
+            <div class="post-info d-flex flex-column align-content-center justify-content-between p-1 p-md-2">
+              <div class="post-head">
+                <a href="<?php $this->permalink() ?>"
+                  title="<?php $this->title() ?>"><?php echo $this->fields->articleTop ? '<span class="mr-1 top-tag">置顶</span>' : '' ?><?php $this->title() ?></a>
+                <div class="post-description">
+                  <?php
+                  $postDescription = trim($this->fields->abstract ?? '') !== '' ? $this->fields->abstract : archiveDescriptionText($this->content);
+                  echo escapeDescriptionText(mb_substr($postDescription, 0, 50, 'UTF-8'));
+                  ?>
+                </div>
+              </div>
+              <div class="post-meta-wrap d-flex justify-content-between">
+                <div class="author-name"><?php $this->category(' / '); ?></div>
+                <div class="post-meta">
+                  <time datetime="<?php $this->date('c'); ?>"><?php echo ueTimeMini($this->date); ?></time>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -172,7 +192,7 @@ function archiveDescriptionText($content, $length = 100)
                 <div class="post-description">
                   <?php
                   $postDescription = trim($this->fields->abstract ?? $this->fields->description ?? '') !== '' ? ($this->fields->abstract ?? $this->fields->description) : archiveDescriptionText($this->content);
-                  echo htmlspecialchars($postDescription, ENT_QUOTES, 'UTF-8');
+                  echo escapeDescriptionText($postDescription);
                   ?>
                 </div>
               </div>

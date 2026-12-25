@@ -5,6 +5,8 @@
  * @link      https://biibii.cn
  * @update    2024-7-6 18:00:04
  * --------------------------------- */
+@use "sass:math";
+@use "sass:map";
 
 // ==========================================
 // 1. SCSS 配置 — 变量 / 混合宏 / 断点
@@ -21,7 +23,7 @@ $border-base: 1px solid rgba(230, 230, 240, .75);
 @mixin heading-styles($size) {
   position: relative;
   margin-top: $base-margin - 0.25rem;
-  margin-bottom: $base-margin / 2;
+  margin-bottom: math.div($base-margin, 2);
   font-size: $size * $base-font-size;
   font-weight: $base-font-weight;
   scroll-margin-top: 80px;
@@ -32,8 +34,8 @@ $border-base: 1px solid rgba(230, 230, 240, .75);
   &::after {
     content: "";
     position: absolute;
-    width: $width / 2.5;
-    height: $height / 2.5;
+    width: math.div($width, 2.5);
+    height: math.div($height, 2.5);
     background-image: linear-gradient(145deg, var(--overlay-color-dark-4), var(--bg-color-main));
     opacity: .6;
     border-radius: var(--border-radius-circle);
@@ -52,13 +54,13 @@ $breakpoints: (
 );
 
 @mixin min-media-breakpoint($name) {
-  @media (min-width: map-get($breakpoints, $name)) {
+  @media (min-width: map.get($breakpoints, $name)) {
     @content;
   }
 }
 
 @mixin max-media-breakpoint($name) {
-  @media (max-width: map-get($breakpoints, $name) - 0.02) {
+  @media (max-width: map.get($breakpoints, $name) - 0.02) {
     @content;
   }
 }
@@ -68,7 +70,8 @@ $breakpoints: (
 // ==========================================
 
 .markdown-body {
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 
   // ---------- 标题 h1 ~ h6 ----------
   h1 {
@@ -105,9 +108,14 @@ $breakpoints: (
     line-height: $base-line-height;
   }
 
+  // 连续段落之间留出呼吸，避免粘成一块
+  p + p {
+    margin-top: $base-size * 3;
+  }
+
   // ---------- 链接 ----------
   a:not([data-fancybox]):not([data-links]):not([data-cloud]) {
-    color: var(--color-primary);
+    color: var(--color-blue-gray-medium);
     padding: 0 0.15rem;
     outline: 0;
     text-decoration: underline dotted 0.2ex;
@@ -179,14 +187,16 @@ $breakpoints: (
 
     &:before {
       content: "\201C";
-      left: 1rem;
-      top: -1.5rem;
+      left: 0.8rem;
+      top: 0.2rem;
+      opacity: 0.5;
     }
 
     &:after {
       content: "\201D";
-      right: 1rem;
-      bottom: -3rem;
+      right: 0.8rem;
+      bottom: 0.2rem;
+      opacity: 0.5;
     }
   }
 
@@ -324,10 +334,10 @@ $breakpoints: (
   // 行内代码
   code:not([class^="lang-"]):not([class^="language-"]) {
     border-radius: 0.2rem;
-    background-color: var(--color-primary-light-4);
-    color: var(--color-primary);
-    font-size: $base-font-size;
-    padding: 0.15rem 0.3rem;
+    background-color: var(--code-inline-bg);
+    color: var(--code-inline-text);
+    font-size: 0.9em;
+    padding: 0.1rem 0.34rem;
     margin: 0 2px;
   }
 
@@ -428,14 +438,13 @@ $breakpoints: (
 // ==========================================
 
 .hint-content {
-  --hint-color: var(--success);
-  --hint-bg: #e1efe5;
+  --hint-color: var(--hint-success-text);
+  --hint-bg: var(--hint-success-bg);
   position: relative;
-  display: flex;
   flex-direction: row;
   gap: 0.5rem;
   color: var(--hint-color);
-  border: 1px solid var(--hint-bg);
+  border: var(--hint-border);
   border-radius: var(--border-radius-base);
   background-color: var(--hint-bg);
   transition: all 0.3s ease-in-out;
@@ -449,22 +458,22 @@ $breakpoints: (
   }
 
   &.hint-info {
-    --hint-color: var(--font-color-main);
-    --hint-bg: #eee;
+    --hint-color: var(--hint-info-text);
+    --hint-bg: var(--hint-info-bg);
   }
 
   &.hint-warning {
-    --hint-color: var(--warning);
-    --hint-bg: #fff7dc;
+    --hint-color: var(--hint-warning-text);
+    --hint-bg: var(--hint-warning-bg);
   }
 
   &.hint-danger {
-    --hint-color: var(--red);
-    --hint-bg: #ffeaec;
+    --hint-color: var(--hint-danger-text);
+    --hint-bg: var(--hint-danger-bg);
   }
 
   &:hover {
-    transform: translateY(-5px);
+    transform: translateY(-2px);
   }
 }
 
@@ -588,3 +597,122 @@ $breakpoints: (
     display: none;
   }
 }
+
+// ==========================================
+// 11. 原生 Markdown 元素补充
+// ==========================================
+
+.markdown-body {
+  // ---------- 键帽 kbd ----------
+  kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    margin: 0 0.15rem;
+    padding: 0.1rem 0.42rem;
+    font-family: inherit;
+    font-size: 0.82em;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--font-color-main);
+    background: var(--card-surface);
+    border: var(--border-solid-small);
+    border-bottom-width: 2px;
+    border-radius: 0.35rem;
+    box-shadow: 0 1px 0 var(--border-color-main), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  // ---------- 荧光笔 mark ----------
+  mark {
+    margin: 0 0.1rem;
+    padding: 0.05em 0.2em;
+    color: inherit;
+    background: linear-gradient(transparent 18%, var(--color-primary-light-4) 18%, var(--color-primary-light-4) 92%, transparent 92%);
+    border-radius: 0.15rem;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  // ---------- 原生折叠 details ----------
+  details:not(.fold-container) {
+    overflow: hidden;
+    border: var(--border-solid-small);
+    border-radius: var(--border-radius-medium);
+    background: var(--gradient-45deg);
+
+    & > summary {
+      position: relative;
+      padding: 0.6rem 2.2rem 0.6rem 0.85rem;
+      font-weight: 600;
+      color: var(--font-color-main);
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        position: absolute;
+        top: 50%;
+        right: 0.85rem;
+        font-size: 1.1rem;
+        line-height: 1;
+        color: var(--font-color-main-light);
+        content: "+";
+        transform: translateY(-50%);
+        transition: transform 0.25s ease;
+      }
+    }
+
+    &[open] > summary::after {
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    & > :not(summary) {
+      margin: 0 0.85rem;
+    }
+
+    & > :last-child {
+      margin-bottom: 0.75rem;
+    }
+  }
+
+  // ---------- 表格横向滚动容器 ----------
+  .md-table-wrap {
+    margin: $base-size * 2 0;
+    overflow-x: auto;
+    border-radius: var(--border-radius-medium);
+    -webkit-overflow-scrolling: touch;
+
+    & > table {
+      margin: 0;
+    }
+
+    &::-webkit-scrollbar {
+      height: 5px;
+    }
+  }
+
+  // ---------- 代码块语言标签 ----------
+  .pre-header .pre-lang {
+    margin-left: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--font-color-muted);
+    text-transform: lowercase;
+  }
+
+  .pre-header .pre-icon {
+    width: 52px;
+  }
+}
+
+/* ==========================================
+ * 荧光笔 mark：暗色下的可读性覆盖
+ * ========================================== */
+:root[data-theme="dark"] .markdown-body mark {
+  color: #cfe2ff;
+  background: linear-gradient(transparent 18%, rgba(106, 161, 255, 0.32) 18%, rgba(106, 161, 255, 0.32) 92%, transparent 92%);
+}
+

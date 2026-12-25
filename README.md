@@ -2,7 +2,7 @@
 
 ![HarmonyHues主题](https://www.biibii.cn/usr/uploads/2026/11/1639646265.webp)
 
-![version](https://img.shields.io/badge/version-2.0.0-165DFF)
+![version](https://img.shields.io/badge/version-2.5.10-165DFF)
 ![typecho](https://img.shields.io/badge/Typecho-1.2.0%2B-4E5D78)
 ![php](https://img.shields.io/badge/PHP-7.4%2B-8892BF)
 ![license](<https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-2E7D32>)
@@ -69,6 +69,8 @@ Typecho 主题《HarmonyHues - 和谐色调》，一款 **轻拟态（Soft UI）
 - 资源版本号按文件修改时间自动刷新，改样式不用手动清缓存
 - 列表查询与分页统计共用一套构造器，热门文章去 N+1
 - 全站输出转义、外链协议白名单、CSP 可选
+- 评论区「记住我」：提交一次后自动记住昵称 / 邮箱 / 网址，下次打开自动回填（仅访客，可一键清除）
+- 评论区「算术锁」验证码：100 以内加减法，答对才解锁发送（仅访客，主题设置可一键关闭）
 - 尊重 `prefers-reduced-motion`，减少动态效果
 
 ## v2.0.0 正式版
@@ -132,11 +134,11 @@ cd usr/themes/HarmonyHues && git pull
 | 导航与分类   | 导航菜单、隐藏分类、文章封面                                  |
 | 功能与安全   | 外链跳转、Gravatar、CSP                                       |
 | 侧边栏与首页 | 侧栏模块、博客路牌、首页模块、友链 CID、轮播与文案            |
-| 评论         | 敏感词、评论限制                                              |
+| 评论         | 算术验证码开关、敏感词、评论限制                                 |
 | 邮件通知     | SMTP 发信配置                                                 |
 | 页脚与自定义 | ICP、建站日期、页脚内容、统计代码、自定义 CSS/JS              |
 
-面板顶部的「备份与恢复」可一键导出/还原全部主题配置，**改配置前建议先备份**。
+面板顶部的「备份与恢复」支持本地备份 / 还原 / 删除，也可以把配置导出成 JSON 文件，或从 JSON 文件（或直接粘贴）导入；导入前会自动把当前配置存一份备份。**改配置前建议先备份**。
 
 ## 常见问题
 

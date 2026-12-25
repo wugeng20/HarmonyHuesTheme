@@ -13,7 +13,7 @@ if (! defined('__TYPECHO_ROOT_DIR__')) {
 ?>
 <?php $this->need('components/header.php'); ?>
 <main>
-  <div class="container py-2 px-0">
+  <div class="container p-1 p-md-2 mt-2">
     <div class="row no-gutters">
       <!-- 左侧主体 -->
       <div class="<?php echo $this->options->indexLayout ? 'col-lg-12' : 'col-lg-9'; ?>" id="main" role="main">

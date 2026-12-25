@@ -5,6 +5,128 @@
  * @link  https://biibii.cn
  * @update  2026-10-29 14:05:00
  * --------------------------------- */
+// 评论区算术锁：100 以内加减法，答对才允许提交
+          (function () {
+            var root = document.getElementById('hhCaptcha');
+            if (!root || root.dataset.init === '1') return;
+            root.dataset.init = '1';
+
+            var form = document.getElementById('comment-form');
+            var numA = root.querySelector('[data-cap="a"]');
+            var numB = root.querySelector('[data-cap="b"]');
+            var opEl = root.querySelector('[data-cap="op"]');
+            var input = root.querySelector('.hh-cap-input');
+            var hint = root.querySelector('.hh-cap-hint');
+            var reload = root.querySelector('.hh-cap-reload');
+            var eq = root.querySelector('.hh-cap-eq');
+
+            // 题目区域禁止复制 / 右键 / 拖拽，减少被脚本搬运的机会
+            if (eq) {
+              ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function (type) {
+                eq.addEventListener(type, function (e) {
+                  e.preventDefault();
+                });
+              });
+            }
+            var answer = 0;
+            var ok = false;
+            var tries = 0;
+
+            function rand(n) {
+              return Math.floor(Math.random() * n);
+            }
+
+            function setState(state) {
+              root.classList.remove('is-ok', 'is-err');
+              if (state === 'ok') {
+                root.classList.add('is-ok');
+                hint.textContent = '答对了，可以发送';
+              } else if (state === 'err') {
+                root.classList.add('is-err');
+                hint.textContent = '再算一次看看';
+              } else {
+                hint.textContent = '答对这一题才能发送';
+              }
+            }
+
+            function make() {
+              var a, b, op;
+              if (Math.random() < 0.5) {
+                op = '+';
+                a = 10 + rand(40);
+                b = 1 + rand(99 - a);
+                answer = a + b;
+              } else {
+                op = '−';
+                b = 1 + rand(40);
+                a = b + 1 + rand(Math.min(99 - 2 * b, 58));
+                answer = a - b;
+              }
+              numA.dataset.v = String(a);
+              numB.dataset.v = String(b);
+              opEl.textContent = op;
+              root.querySelector('.hh-cap-eq').setAttribute(
+                'aria-label',
+                '计算：' + a + (op === '+' ? ' 加 ' : ' 减 ') + b
+              );
+              input.value = '';
+              ok = false;
+              tries = 0;
+              setState('idle');
+            }
+
+            function check(strict) {
+              var raw = input.value.replace(/[^0-9]/g, '').slice(0, 3);
+              if (raw !== input.value) input.value = raw;
+              if (raw === '') {
+                ok = false;
+                setState('idle');
+                return;
+              }
+              var val = parseInt(raw, 10);
+              if (val === answer) {
+                ok = true;
+                setState('ok');
+              } else {
+                ok = false;
+                var done = raw.length >= String(answer).length;
+                setState(strict || done ? 'err' : 'idle');
+              }
+            }
+
+            input.addEventListener('input', function () {
+              check(false);
+            });
+
+            input.addEventListener('blur', function () {
+              check(true);
+            });
+
+            form.addEventListener('submit', function (e) {
+              check(true);
+              if (ok) return;
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              tries += 1;
+              root.classList.remove('is-shake');
+              void root.offsetWidth;
+              root.classList.add('is-shake');
+              input.focus();
+              if (tries >= 2) make();
+            }, true);
+
+            root.addEventListener('animationend', function (e) {
+              if (e.animationName === 'hh-cap-shake') root.classList.remove('is-shake');
+            });
+
+            reload.addEventListener('click', function () {
+              make();
+              input.focus();
+            });
+
+            make();
+          })();
+
 $(document).ready(function () {
   // 表情包数据：由 PHP 扫描 assets/emoji 目录后注入（core/function.php:getEmojiPacks）
   // 每个子目录 = 一个表情包；目录内的 info.json 可自定义标签、插入方式和中文名
@@ -145,4 +267,90 @@ $(document).ready(function () {
       emojiBtn.parent().removeClass('active');
     }
   });
+});
+
+// 评论区：记住访客的昵称 / 邮箱 / 网址（localStorage，清缓存或换浏览器即失效）
+$(document).ready(function () {
+  var form = document.getElementById('comment-form');
+  if (!form) return;
+
+  var store;
+  try {
+    localStorage.setItem('__hh_probe', '1');
+    localStorage.removeItem('__hh_probe');
+    store = localStorage;
+  } catch (e) {
+    return;
+  }
+
+  var KEY = 'hh_comment_identity';
+  var fields = [
+    { el: document.getElementById('author'), key: 'author' },
+    { el: document.getElementById('mail'), key: 'mail' },
+    { el: document.getElementById('url'), key: 'url' }
+  ].filter(function (f) {
+    return !!f.el;
+  });
+  if (fields.length < 2) return;
+
+  var chip = document.getElementById('hhMemo');
+  var clearBtn = document.getElementById('hhMemoClear');
+
+  function trim(v) {
+    return (v || '').replace(/^\s+|\s+$/g, '');
+  }
+
+  function read() {
+    try {
+      var data = JSON.parse(store.getItem(KEY) || 'null');
+      return data && typeof data === 'object' ? data : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function toggleChip(show) {
+    if (chip) chip.hidden = !show;
+  }
+
+  // 1) 回填：PHP 的 remember() 已经填过值时保持原样
+  var saved = read();
+  if (saved) {
+    fields.forEach(function (f) {
+      var v = trim(saved[f.key]);
+      if (v && !trim(f.el.value)) f.el.value = v;
+    });
+    toggleChip(true);
+  }
+
+  // 2) 提交时保存：验证码拦截会 stopImmediatePropagation，这里天然只在放行时执行
+  form.addEventListener('submit', function () {
+    var data = {};
+    var ok = true;
+    fields.forEach(function (f) {
+      data[f.key] = trim(f.el.value);
+      if (f.key !== 'url' && !data[f.key]) ok = false;
+    });
+    if (!ok) return;
+    if (data.mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.mail)) return;
+    try {
+      store.setItem(KEY, JSON.stringify(data));
+      toggleChip(true);
+    } catch (e) {}
+  });
+
+  // 3) 清除
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      try {
+        store.removeItem(KEY);
+      } catch (e) {}
+      toggleChip(false);
+      fields.forEach(function (f) {
+        f.el.value = '';
+      });
+      var author = document.getElementById('author');
+      if (author) author.focus();
+    });
+  }
 });

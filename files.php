@@ -381,7 +381,7 @@ $totalPosts = count($archiveRows);
 
 <?php $stat = Typecho_Widget::widget('Widget_Stat'); ?>
 <main class="files-page">
-  <div class="container p-0 p-md-1">
+  <div class="container p-1 p-md-2 mt-2">
     <div class="row no-gutters">
       <div class="col-12 p-1">
         <div class="card files-hero">

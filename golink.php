@@ -239,13 +239,6 @@ $goJsonFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | 
       border-color: var(--color-primary-light-3);
     }
 
-    .go-url .iconfont,
-    .go-url .go-copy-icon {
-      flex: 0 0 auto;
-      font-size: 1rem;
-      color: var(--color-primary-text);
-    }
-
     .go-url-text {
       flex: 1;
       min-width: 0;

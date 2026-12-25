@@ -406,6 +406,19 @@ function themeConfig($form)
     $iconfont->setAttribute('class', 'setting-content my-3');
     $iconfont->setAttribute('data-hhc', 'look');
 
+    // 评论算术验证码
+    $ShowCommentCaptcha = new Typecho_Widget_Helper_Form_Element_Select(
+        'ShowCommentCaptcha',
+        array('on' => '开启（默认）', 'off' => '关闭'),
+        'on',
+        '评论算术验证码（非必填）',
+        '介绍：开启后访客评论前需要答对一道 100 以内的加减法，用于拦截刷评论的脚本 <br />
+             其他：登录用户不受此开关影响，始终不显示验证码'
+    );
+    $ShowCommentCaptcha->setAttribute('class', 'setting-content my-3');
+    $ShowCommentCaptcha->setAttribute('data-hhc', 'comment');
+    $form->addInput($ShowCommentCaptcha->multiMode());
+
     // 评论敏感词
     $SensitiveWords = new Typecho_Widget_Helper_Form_Element_Textarea(
         'SensitiveWords',

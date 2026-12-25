@@ -459,6 +459,161 @@ label {
   border-color: rgba(220, 53, 69, .3);
 }
 
+/* 备份与恢复：JSON 导入 / 导出 */
+.hhb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  height: 2.3rem;
+  padding: 0 1.1rem;
+  color: var(--font-color-main, #212529);
+  background: var(--bg-color-main, #fff);
+  border: 1px solid var(--border-color-main, #e6e8ec);
+  border-radius: 999px;
+  font-size: .76rem;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+
+.hhb-toggle:hover,
+.hhb-toggle.is-open {
+  color: var(--color-primary, #165dff);
+  background: var(--color-primary-light-5, #ebf1ff);
+  border-color: var(--color-primary-light-3, #94bfff);
+}
+
+.hhb-toggle .iconfont {
+  font-size: .8rem;
+}
+
+.hhb-io {
+  flex: 1 1 100%;
+  display: grid;
+  gap: .85rem;
+  margin-top: .2rem;
+  padding-top: .85rem;
+  border-top: 1px dashed var(--border-color-main, #e6e8ec);
+}
+
+@media (min-width: 900px) {
+  .hhb-io {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.1rem;
+  }
+}
+
+.hhb-col {
+  display: flex;
+  flex-direction: column;
+  gap: .42rem;
+  min-width: 0;
+}
+
+.hhb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.hhb-label {
+  font-size: .74rem;
+  font-weight: 600;
+  color: var(--font-color-main, #212529);
+}
+
+.hhb-tools {
+  display: inline-flex;
+  gap: .35rem;
+}
+
+.hhb-json {
+  width: 100%;
+  padding: .55rem .7rem;
+  border: 1px solid var(--border-color-main, #e6e8ec);
+  border-radius: 10px;
+  background: var(--bg-color-primary, #eef0f2);
+  color: var(--font-color-main, #212529);
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .72rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.hhb-json:focus {
+  outline: none;
+  border-color: #94bfff;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+
+.hhb-json.is-bad {
+  border-color: rgba(220, 53, 69, .55);
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, .12);
+}
+
+.hhb-btn {
+  display: inline-flex;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+  align-items: center;
+  justify-content: center;
+  height: 1.9rem;
+  padding: 0 .85rem;
+  border: 1px solid var(--border-color-main, #e6e8ec);
+  border-radius: 999px;
+  background: var(--bg-color-main, #fff);
+  color: var(--font-color-main, #212529);
+  font-size: .72rem;
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+
+.hhb-btn:hover {
+  color: var(--color-primary, #165dff);
+  border-color: var(--color-primary-light-3, #94bfff);
+  background: var(--color-primary-light-5, #ebf1ff);
+}
+
+.hhb-btn.is-done {
+  color: var(--color-primary, #165dff);
+  border-color: var(--color-primary-light-3, #94bfff);
+}
+
+.hhb-file {
+  position: relative;
+  overflow: hidden;
+}
+
+.hhb-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hhb-foot {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+
+.hhb-btn--primary {
+  color: #fff;
+  background: var(--color-primary, #165dff);
+  border-color: var(--color-primary, #165dff);
+}
+
+.hhb-btn--primary:hover {
+  color: #fff;
+  background: #0e42d2;
+  border-color: #0e42d2;
+}
+
+.hhb-note {
+  font-size: .68rem;
+  color: var(--font-color-main-light, #6b7280);
+}
+
 /* 窄屏：单列 + 横滑导航 */
 @media (max-width: 1100px) {
   .hhc-wrap {
@@ -510,4 +665,87 @@ label {
   .hhc-section-body select {
     max-width: 100%;
   }
+}
+
+/* Typecho 后台对 input[type=submit] 有更高权重的重置，单独补一条把它们压回来 */
+input.hhb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.15rem !important;
+  padding: 0 .95rem !important;
+  border: 1px solid var(--border-color-main, #e6e8ec) !important;
+  border-radius: 999px !important;
+  background: var(--bg-color-main, #fff) !important;
+  color: var(--font-color-main, #212529) !important;
+  font-size: .72rem !important;
+  line-height: 1 !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .05) !important;
+  cursor: pointer;
+}
+
+input.hhb-btn:hover {
+  color: var(--color-primary, #165dff) !important;
+  border-color: var(--color-primary-light-3, #94bfff);
+  background: var(--color-primary-light-5, #ebf1ff) !important;
+}
+
+input.hhb-btn--primary {
+  border-color: var(--color-primary, #165dff);
+  background: var(--color-primary, #165dff) !important;
+  color: #fff !important;
+}
+
+input.hhb-btn--primary:hover {
+  border-color: #0e42d2;
+  background: #0e42d2 !important;
+  color: #fff !important;
+}
+
+/* 备份与恢复：四个操作按钮统一成同一颗胶囊 */
+.hhb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  margin-bottom: 1rem;
+}
+
+.hhb-btn--toggle {
+  gap: .35rem;
+  height: 2.15rem;
+  padding: 0 .95rem;
+}
+
+.hhb-btn--toggle[aria-expanded="true"] {
+  color: var(--color-primary, #165dff);
+  border-color: var(--color-primary-light-3, #94bfff);
+  background: var(--color-primary-light-5, #ebf1ff);
+}
+
+.hhb-caret {
+  width: .38rem;
+  height: .38rem;
+  margin-top: -.12rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform .2s ease;
+}
+
+.hhb-btn--toggle[aria-expanded="true"] .hhb-caret {
+  margin-top: .12rem;
+  transform: rotate(-135deg);
+}
+
+input.hhb-btn--danger:hover {
+  color: #d93843 !important;
+  border-color: rgba(217, 56, 67, .45) !important;
+  background: rgba(217, 56, 67, .07) !important;
+}
+
+button.hhb-btn--danger:hover {
+  color: #d93843;
+  border-color: rgba(217, 56, 67, .45);
+  background: rgba(217, 56, 67, .07);
 }

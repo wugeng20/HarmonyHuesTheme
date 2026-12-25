@@ -11,7 +11,7 @@
     nav: { no: '03', title: '导航与分类', desc: '菜单配置、隐藏分类与文章封面。' },
     safe: { no: '04', title: '功能与安全', desc: '外链页、头像源与 CSP 策略。' },
     home: { no: '05', title: '侧边栏与首页', desc: '侧栏模块、首页模块与文案。' },
-    comment: { no: '06', title: '评论', desc: '敏感词、中文限制与字数上限。' },
+    comment: { no: '06', title: '评论', desc: '算术验证码、敏感词、中文限制与字数上限。' },
     mail: { no: '07', title: '邮件通知', desc: 'SMTP 发信设置，仅评论邮件开启时生效。' },
     footer: { no: '08', title: '页脚与自定义', desc: '备案、建站日期、统计与自定义代码。' },
     backup: { no: '09', title: '备份与恢复', desc: '备份当前配置、还原或删除备份。' }
@@ -212,5 +212,132 @@
     document.addEventListener('DOMContentLoaded', build);
   } else {
     build();
+  }
+})();
+
+
+/* 备份与恢复：JSON 导入 / 导出 */
+(function () {
+  'use strict';
+
+  function pad(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  function stamp() {
+    var d = new Date();
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes());
+  }
+
+  function mark(el, cls, ms) {
+    if (!el) return;
+    el.classList.add(cls);
+    window.setTimeout(function () { el.classList.remove(cls); }, ms || 1200);
+  }
+
+  function init() {
+    var toggle = document.getElementById('hhbToggle');
+    var io = document.getElementById('hhbIO');
+
+    if (toggle && io) {
+      toggle.addEventListener('click', function () {
+        var open = io.hidden;
+        io.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.classList.toggle('is-open', open);
+        if (open) {
+          var ex = document.getElementById('hhbExport');
+          if (ex) ex.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    var exportArea = document.getElementById('hhbExport');
+    var copyBtn = document.getElementById('hhbCopy');
+
+    if (copyBtn && exportArea) {
+      copyBtn.addEventListener('click', function () {
+        var text = exportArea.value || '';
+
+        function done() {
+          copyBtn.textContent = '已复制';
+          mark(copyBtn, 'is-done', 1400);
+          window.setTimeout(function () { copyBtn.textContent = '复制'; }, 1400);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            exportArea.select();
+            document.execCommand('copy');
+            done();
+          });
+          return;
+        }
+
+        exportArea.select();
+        document.execCommand('copy');
+        done();
+      });
+    }
+
+    var dlBtn = document.getElementById('hhbDownload');
+    if (dlBtn && exportArea) {
+      dlBtn.addEventListener('click', function () {
+        var blob = new Blob([exportArea.value || '{}'], { type: 'application/json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'HarmonyHues-config-' + stamp() + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+    }
+
+    var fileInput = document.getElementById('hhbFile');
+    var importArea = document.getElementById('hhbImport');
+
+    if (fileInput && importArea) {
+      fileInput.addEventListener('change', function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          importArea.value = String(reader.result || '').trim();
+          importArea.classList.remove('is-bad');
+          try { JSON.parse(importArea.value); } catch (e) { importArea.classList.add('is-bad'); }
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+    }
+
+    var form = document.getElementById('hhbForm');
+    if (form && importArea) {
+      form.addEventListener('submit', function (e) {
+        var btn = e.submitter;
+        if (!btn || btn.value !== '导入配置') return;
+        var raw = (importArea.value || '').trim();
+        if (!raw) return;
+        try {
+          JSON.parse(raw);
+        } catch (err) {
+          e.preventDefault();
+          importArea.classList.add('is-bad');
+          importArea.focus();
+          window.alert('JSON 格式不正确，请检查后再导入。');
+        }
+      });
+
+      importArea.addEventListener('input', function () {
+        importArea.classList.remove('is-bad');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
   }
 })();

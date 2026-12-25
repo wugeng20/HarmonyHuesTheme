@@ -41,35 +41,6 @@ $this->need('components/header.php');
     src: url("<?php getAssets('assets/fonts/瑞美加张清平硬笔行书.ttf'); ?>");
   }
 
-  .postcard-cover {
-    background: linear-gradient(to right, #ccc 1px, transparent 1px), linear-gradient(to bottom, #ccc 1px, transparent 1px);
-    background-size: 1.5rem 1.5rem;
-    overflow: hidden;
-    border-radius: var(--border-radius-small);
-  }
-
-  .postcard-cover-text {
-    font-family: "瑞美加张清平硬笔行书";
-    font-weight: bold;
-    font-size: 2rem;
-  }
-
-  .postcard-cover-bg {
-    position: relative;
-  }
-
-  .postcard-cover-bg .postcard-cover-name {
-    position: absolute;
-    top: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .postcard-cover-bg .postcard-cover-text {
-    color: #fff;
-    font-size: 2.2rem;
-  }
-
   .postcard-box {
     position: relative;
     display: block;
@@ -134,60 +105,9 @@ $this->need('components/header.php');
     height: 1.5rem;
   }
 
-  .postcard-stamp {
-    position: relative;
-    float: right;
-    width: 100px;
-    height: 100px;
-    background: #fff;
-    mask:
-      radial-gradient(circle at 4px, transparent 4px, red 5px),
-      radial-gradient(circle at 50% 4px, red 4px, transparent 5px);
-    mask-position: -5px, 50% -5px;
-    mask-size: 100% 20px, 20px 100%;
-    mask-composite: subtract;
-    -webkit-mask:
-      radial-gradient(circle at 4px, transparent 4px, red 5px),
-      radial-gradient(circle at 50% 4px, red 4px, transparent 5px);
-    -webkit-mask-position: -5px, 50% -5px;
-    -webkit-mask-size: 100% 20px, 20px 100%;
-    -webkit-mask-composite: source-out;
-  }
-
-  .postcard-title {
-    text-align: center;
-    font-size: 3rem;
-  }
-
-  .comment-reply-list:hover {
-    color: var(--color-primary) !important;
-  }
-
-  .comment-reply-link .iconfont,
-  .comment-reply-list .iconfont {
-    font-size: 1rem;
-  }
-
-  .comment-reply-list {
-    background-color: transparent;
-  }
-
   @media (max-width: 1024px) {
-    .postcard-cover-text {
-      font-size: 1rem;
-    }
-
     .svg-name svg {
       width: 2rem;
-    }
-
-    .postcard-cover-bg .postcard-cover-text {
-      font-size: 1.5rem;
-      text-align: center;
-    }
-
-    .postcard-title {
-      font-size: 2rem;
     }
   }
 
@@ -771,10 +691,10 @@ function threadedComments($comments, $options)
 ?>
 <!--主体st-->
 <main>
-  <div class="container p-0 p-md-1">
+  <div class="container p-1 p-md-2 mt-2">
     <div class="row no-gutters">
       <!-- home -->
-      <div class="col-lg-12 p-1">
+      <div class="col-lg-12 p-1 mt-2">
         <div class="card pc-hero">
           <div class="pc-hero-media">
             <img class="lazy"

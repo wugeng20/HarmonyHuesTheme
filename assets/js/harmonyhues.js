@@ -36,7 +36,7 @@ $(document).ready(function () {
   });
   /*---------------------点击“回到顶部”按钮时平滑滚动到顶部end---------------------*/
 
-  /*---------------------夜间模式切换事件st---------------------*/
+  /*---------------------主题模式切换事件st---------------------*/
   const THEMES = {
     LIGHT: 'light',
     DARK: 'dark',
@@ -83,6 +83,42 @@ $(document).ready(function () {
     document.cookie = `${name}=${value}; expires=${expires.toUTCString()}; path=/`;
   }
 
+  // 获取 Cookie
+  function getCookie(name) {
+    const cookies = document.cookie.split(';');
+    for (let cookie of cookies) {
+      const [cookieName, cookieValue] = cookie.trim().split('=');
+      if (cookieName === name) {
+        return cookieValue;
+      }
+    }
+    return null;
+  }
+
+  // 读取当前用户选择的主题模式（无效值回退为日间）
+  function getStoredThemeMode() {
+    const stored = getCookie('theme');
+    return (stored === THEMES.DARK || stored === THEMES.SYSTEM) ? stored : THEMES.LIGHT;
+  }
+
+  // 统一识别页脚与移动端菜单内的主题按钮
+  function getButtonTheme(button) {
+    const byTitle = {
+      '浅色模式': THEMES.LIGHT,
+      '深色模式': THEMES.DARK,
+      '跟随系统': THEMES.SYSTEM
+    };
+    return byTitle[button.getAttribute('title')] || button.getAttribute('data-theme-mode');
+  }
+
+  // 同步所有位置的主题按钮，移动端菜单会在打开时动态生成
+  function syncThemeControls(theme) {
+    $('.theme-toggle button, .hh-menu-theme button').each(function () {
+      const active = getButtonTheme(this) === theme;
+      $(this).toggleClass('active', active).attr('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
   // 以点击位置为圆心扩散切换主题（View Transitions，渐进增强）
   function switchTheme(theme, originEl) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -119,65 +155,22 @@ $(document).ready(function () {
     }).catch(function () { });
   }
 
-  // 按钮点击事件
-  $('.theme-toggle').on('click', 'button', function () {
-    const theme = $(this).attr('title');
-    switch (theme) {
-      case '浅色模式':
-        switchTheme(THEMES.LIGHT, this);
-        break;
-      case '深色模式':
-        switchTheme(THEMES.DARK, this);
-        break;
-      case '跟随系统':
-        switchTheme(THEMES.SYSTEM, this);
-        break;
-    }
-    setActiveButton($(this));
+  // 按钮点击事件（委托，移动端菜单按钮动态生成）
+  $(document).on('click', '.theme-toggle button, .hh-menu-theme button', function () {
+    const theme = getButtonTheme(this);
+    if (!theme) return;
+    switchTheme(theme, this);
+    syncThemeControls(theme);
   });
-
-  // 设置激活按钮
-  function setActiveButton(button) {
-    $('.theme-toggle button').removeClass('active');
-    button.addClass('active');
-  }
 
   // 初始化时设置激活按钮
-  function initActiveButton() {
-    const currentTheme = getCookie('theme') || THEMES.LIGHT;
-    let activeButton;
-    if (currentTheme === THEMES.LIGHT) {
-      activeButton = $('.theme-toggle button[title="浅色模式"]');
-    } else if (currentTheme === THEMES.DARK) {
-      activeButton = $('.theme-toggle button[title="深色模式"]');
-    } else if (currentTheme === THEMES.SYSTEM) {
-      activeButton = $('.theme-toggle button[title="跟随系统"]');
-    } else {
-      activeButton = $('.theme-toggle button[title="浅色模式"]');
-    }
-    setActiveButton(activeButton);
-  }
+  syncThemeControls(getStoredThemeMode());
 
-  // 获取 Cookie
-  function getCookie(name) {
-    const cookies = document.cookie.split(';');
-    for (let cookie of cookies) {
-      const [cookieName, cookieValue] = cookie.trim().split('=');
-      if (cookieName === name) {
-        return cookieValue;
-      }
-    }
-    return null;
-  }
-
-  // 初始化
-  initActiveButton();
-
-  // 监听系统主题变化
+  // 仅“跟随系统”模式响应系统配色变化，手动模式不被覆盖
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    setTheme(THEMES.SYSTEM);
+    if (getStoredThemeMode() === THEMES.SYSTEM) setTheme(THEMES.SYSTEM);
   });
-  /*---------------------夜间模式切换事件end---------------------*/
+  /*---------------------主题模式切换事件end---------------------*/
 
   /*---------------------滚动事件st---------------------*/
   // 滚动进度条
@@ -250,142 +243,600 @@ $(document).ready(function () {
   /*--------------------- 导航栏滚动状态 end ---------------------*/
 
 
-  /*---------------------手机端导航栏st---------------------*/
-  let startY = 0;
-  let currentY = 0;
-  let dragging = false;
+  /*---------------------手机端导航栏 st---------------------*/
+  (() => {
+    const menuId = 'nav-components';
+    const overlayId = 'mobile-nav-bg';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const desktopMedia = window.matchMedia('(min-width: 768px)');
+    const menuDataElement = document.getElementById('hh-mobile-menu-data');
+    let lastFocusedElement = null;
+    let closing = false;
+    let menuData = {};
 
-  // 点击菜单按钮打开/关闭侧边栏
-  $('#menu-line').click(function (event) {
-    event.stopPropagation();
-    const $navComponents = $('#nav-components');
-
-    // 如果导航组件已经存在，则关闭它
-    if ($navComponents.length) {
-      closeSidebar();
-      return;
+    if (menuDataElement) {
+      try {
+        menuData = JSON.parse(menuDataElement.textContent || '{}') || {};
+      } catch (error) {
+        menuData = {};
+      }
     }
 
-    // 获取导航组件元素
-    const $mobileNav = $('#mobile-nav');
+    const createElement = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    };
 
-    // 添加背景虚化
-    $mobileNav.append(`<div id="mobile-nav-bg" class="pop-tool-overlay-bg"></div>`);
-
-    // 克隆导航内容
-    const navContent = $('.nav-inner > ul').clone();
-
-    // 添加样式
-    navContent.find('.sub-menu').addClass('mt-1');
-    navContent.find('.sub-menu>ul').addClass('row p-1 ml-2');
-    navContent.find('.sub-menu>ul>li').addClass('col-4 p-1');
-    navContent.find('.nav-item').addClass('pb-3');
-    navContent.find('.nav-item>.nav-a').addClass('font-weight-bold');
-    navContent.find('.nav-item>.nav-a').prepend('<i class="iconfont icon-xingqiu font-weight-normal mr-1"></i>');
-
-    // 创建导航组件
-    $mobileNav.append(`<div id="nav-components" class="mobile-aside px-3 py-2"><div class="mx-auto"><i class="back-box mb-2"></i></div><div id="mobile-close-btn" class="mobile-close-btn m-2"><i class="iconfont icon-guanbi"></i></div>${navContent.prop('outerHTML')}</div>`);
-
-    // 延迟添加 .open 类，确保动画生效
-    requestAnimationFrame(() => {
-      $('#mobile-nav-bg').css({
-        'opacity': '1',
-        'visibility': 'visible',
-        'transform': 'rotate(0) scale(1)'
+    const copyLink = (source, target) => {
+      const href = source.getAttribute('href');
+      if (!href) return;
+      target.setAttribute('href', href);
+      ['title', 'target', 'rel'].forEach((attribute) => {
+        const value = source.getAttribute(attribute);
+        if (value) target.setAttribute(attribute, value);
       });
-      $('#nav-components').addClass('open');
-    });
-
-    // body关闭滚动
-    $('body').css('overflow', 'hidden');
-  });
-
-  // 点击文档关闭侧边栏（如果点击区域不在侧边栏内）
-  $(document).click(function (event) {
-    if ($('#nav-components').hasClass('open') && !$(event.target).closest('#nav-components').length && !$(event.target).closest('#menu-line').length) {
-      closeSidebar();
-    }
-  });
-
-  // 阻止侧边栏内部点击事件冒泡
-  $('#nav-components').click(function (event) {
-    event.stopPropagation();
-  });
-
-  // 触摸开始时记录初始位置
-  $(document).on('touchstart', function (event) {
-    if ($('#nav-components').hasClass('open')) {
-      startY = event.originalEvent.touches[0].pageY;
-      currentY = startY;
-      dragging = true;
-    }
-  });
-
-  // 触摸移动时更新侧边栏位置
-  $(document).on('touchmove', function (event) {
-    if (dragging) {
-      currentY = event.originalEvent.touches[0].pageY;
-      const offset = currentY - startY;
-      if (offset > 0) {
-        $('#nav-components').css('transform', `translateY(${offset}px)`);
+      if (target.getAttribute('target') === '_blank' && !target.getAttribute('rel')) {
+        target.setAttribute('rel', 'noopener noreferrer');
       }
-    }
-  });
+    };
 
-  // 触摸结束时判断是否关闭侧边栏
-  $(document).on('touchend', function () {
-    if (dragging) {
-      const offset = currentY - startY;
-      const threshold = $('#nav-components').height() / 2;
+    const isNavigableLink = (link) => {
+      const href = link ? (link.getAttribute('href') || '').trim() : '';
+      return Boolean(href) && href !== '#' && !/^javascript:/i.test(href);
+    };
 
-      if (offset > threshold) {
-        closeSidebar();
-      } else {
-        $('#nav-components').css('transform', '');
+    const unlockPage = () => {
+      document.documentElement.classList.remove('hh-menu-locked');
+      document.body.classList.remove('hh-menu-locked');
+    };
+
+    const closeMobileMenu = (afterClose) => {
+      const sheet = document.getElementById(menuId);
+      if (!sheet || closing) return;
+      closing = true;
+      const overlay = document.getElementById(overlayId);
+      const menuButton = document.getElementById('menu-line');
+
+      sheet.classList.remove('open');
+      sheet.classList.remove('is-dragging');
+      sheet.style.removeProperty('--hh-menu-drag');
+      if (overlay) overlay.classList.remove('open');
+      unlockPage();
+      if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+
+      const finish = () => {
+        if (document.getElementById(menuId) === sheet) sheet.remove();
+        if (overlay && overlay.parentNode) overlay.remove();
+        closing = false;
+        if (lastFocusedElement && document.contains(lastFocusedElement)) {
+          lastFocusedElement.focus({ preventScroll: true });
+        }
+        lastFocusedElement = null;
+        if (typeof afterClose === 'function') afterClose();
+      };
+
+      if (prefersReducedMotion.matches) {
+        finish();
+        return;
       }
-      dragging = false;
+      window.setTimeout(finish, 430);
+    };
+
+    const buildMobileMenu = () => {
+      const sourceMenu = document.querySelector('.nav-inner > ul.nav-menu');
+      if (!sourceMenu) return null;
+
+      const items = Array.from(sourceMenu.children).filter((item) => item.classList.contains('nav-item'));
+      if (!items.length) return null;
+
+      // 首页入口不在移动端菜单中重复展示
+      if (items.length && items[0].querySelector('.nav-a')) items.shift();
+      const flatItems = [];
+      const groupItems = [];
+
+      items.forEach((item) => {
+        const subMenu = item.querySelector('.sub-menu');
+        const childLinks = subMenu ? Array.from(subMenu.querySelectorAll('a')).filter(isNavigableLink) : [];
+        if (subMenu && childLinks.length) {
+          groupItems.push({ item, childLinks });
+        } else {
+          flatItems.push(item);
+        }
+      });
+
+      const groupsData = groupItems.map(({ item, childLinks }) => {
+        const sourceLink = item.querySelector('.nav-a');
+        if (!sourceLink) return null;
+        const sourceIsActive = sourceLink.classList.contains('active') || item.classList.contains('active');
+        const hasCurrent = sourceIsActive || childLinks.some((childLink) => {
+          const childItem = childLink.closest('li');
+          return Boolean(childItem && childItem.classList.contains('active')) || childLink.classList.contains('active');
+        });
+        return {
+          item,
+          childLinks,
+          sourceLink,
+          sourceIsActive,
+          hasCurrent,
+          name: (sourceLink.textContent || '').trim() || '内容分类'
+        };
+      }).filter(Boolean);
+
+      const overlay = createElement('div', 'hh-menu-backdrop');
+      overlay.id = overlayId;
+      overlay.setAttribute('aria-hidden', 'true');
+
+      const sheet = createElement('div', 'hh-mobile-menu');
+      sheet.id = menuId;
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-modal', 'true');
+      sheet.setAttribute('aria-labelledby', 'hh-mobile-menu-title');
+      sheet.setAttribute('tabindex', '-1');
+
+      let revealOrder = 0;
+      const reveal = (element) => {
+        element.classList.add('hh-menu-reveal');
+        element.style.setProperty('--hh-menu-order', String(revealOrder));
+        revealOrder += 1;
+        return element;
+      };
+      const createSectionHead = (title, hint) => {
+        const head = reveal(createElement('div', 'hh-menu-section-head'));
+        head.append(
+          createElement('span', 'hh-menu-section-title', title),
+          createElement('span', 'hh-menu-section-meta', hint)
+        );
+        return head;
+      };
+
+      const header = createElement('div', 'hh-menu-head');
+      const grip = createElement('span', 'hh-menu-grip');
+      grip.setAttribute('aria-hidden', 'true');
+      header.appendChild(grip);
+
+      const headRow = createElement('div', 'hh-menu-head-row');
+      const heading = createElement('div', 'hh-menu-heading');
+      const eyebrow = createElement('span', 'hh-menu-eyebrow', 'HARMONY HUES');
+      const title = createElement('h2', 'hh-menu-title', '导航');
+      title.id = 'hh-mobile-menu-title';
+      const lead = createElement('p', 'hh-menu-lead', '轻触，去你想去的地方。');
+      heading.append(eyebrow, title, lead);
+
+      const closeButton = createElement('button', 'hh-menu-close');
+      closeButton.id = 'mobile-close-btn';
+      closeButton.type = 'button';
+      closeButton.title = '关闭菜单';
+      closeButton.setAttribute('aria-label', '关闭导航菜单');
+      const closeIcon = createElement('i', 'iconfont icon-guanbi');
+      closeIcon.setAttribute('aria-hidden', 'true');
+      closeButton.appendChild(closeIcon);
+      headRow.append(heading, closeButton);
+      header.appendChild(headRow);
+      reveal(header);
+      sheet.appendChild(header);
+
+      const scroll = createElement('div', 'hh-menu-scroll');
+      const nav = createElement('nav');
+      nav.setAttribute('aria-label', '移动端站点导航');
+      scroll.appendChild(nav);
+      sheet.appendChild(scroll);
+
+      const statValues = menuData.stats && typeof menuData.stats === 'object' ? menuData.stats : null;
+      if (statValues) {
+        const statsList = createElement('ul', 'hh-menu-stats');
+        statsList.setAttribute('aria-label', '站点统计');
+        [
+          ['posts', '文章'],
+          ['tags', '标签'],
+          ['categories', '分类'],
+          ['comments', '评论']
+        ].forEach(([key, label]) => {
+          const value = Number(statValues[key]);
+          const statItem = createElement('li', 'hh-menu-stat');
+          statItem.append(
+            createElement('strong', 'hh-menu-stat-value', Number.isFinite(value) ? String(value) : '0'),
+            createElement('span', 'hh-menu-stat-label', label)
+          );
+          statsList.appendChild(statItem);
+        });
+        reveal(statsList);
+        nav.appendChild(statsList);
+      }
+
+      if (flatItems.length) {
+        nav.appendChild(createSectionHead('快捷入口', flatItems.length + ' 个入口'));
+        const tiles = createElement('div', 'hh-menu-tiles');
+        flatItems.forEach((item) => {
+          const sourceLink = item.querySelector('.nav-a');
+          if (!sourceLink || !isNavigableLink(sourceLink)) return;
+
+          const tile = createElement('a', 'hh-menu-tile');
+          copyLink(sourceLink, tile);
+          if (sourceLink.classList.contains('active')) {
+            tile.classList.add('is-active');
+            tile.setAttribute('aria-current', 'page');
+          }
+
+          const iconBox = createElement('span', 'hh-menu-tile-icon');
+          iconBox.setAttribute('aria-hidden', 'true');
+          iconBox.appendChild(createElement(
+            'i',
+            'iconfont ' + (item.classList.contains('links-box') ? 'icon-lianjie1' : 'icon-biaoqian')
+          ));
+          const label = createElement('span', 'hh-menu-tile-title', (sourceLink.textContent || '').trim() || '菜单');
+          const arrow = createElement('i', 'iconfont icon-qianwang hh-menu-tile-go');
+          arrow.setAttribute('aria-hidden', 'true');
+          tile.append(iconBox, label, arrow);
+          reveal(tile);
+          tiles.appendChild(tile);
+        });
+        nav.appendChild(tiles);
+      }
+
+      if (groupsData.length) {
+        nav.appendChild(createSectionHead('内容分类', groupsData.length + ' 个分类'));
+
+        const tabs = createElement('div', 'hh-menu-tabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', '内容分类');
+        const well = createElement('div', 'hh-menu-well');
+        const tabElements = [];
+        const panelElements = [];
+
+        let selectedIndex = groupsData.findIndex((group) => group.hasCurrent);
+        if (selectedIndex < 0) selectedIndex = 0;
+
+        const selectTab = (index, moveFocus) => {
+          groupsData.forEach((group, groupIndex) => {
+            const active = groupIndex === index;
+            const tab = tabElements[groupIndex];
+            const panel = panelElements[groupIndex];
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            panel.hidden = !active;
+          });
+          if (moveFocus && tabElements[index]) tabElements[index].focus({ preventScroll: true });
+        };
+
+        groupsData.forEach((group, groupIndex) => {
+          const suffix = String(groupIndex + 1).padStart(2, '0');
+          const tabId = 'hh-menu-tab-' + suffix;
+          const panelId = 'hh-menu-panel-' + suffix;
+          const tab = createElement('button', 'hh-menu-tab');
+          tab.type = 'button';
+          tab.id = tabId;
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-controls', panelId);
+          tab.setAttribute('aria-selected', 'false');
+          tab.tabIndex = -1;
+          if (group.hasCurrent) tab.classList.add('is-current');
+          tab.append(
+            createElement('span', 'hh-menu-tab-name', group.name),
+            createElement('span', 'hh-menu-tab-count', String(group.childLinks.length))
+          );
+
+          tab.addEventListener('click', () => selectTab(groupIndex));
+          tab.addEventListener('keydown', (event) => {
+            let nextIndex = null;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+              nextIndex = (groupIndex + 1) % groupsData.length;
+            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+              nextIndex = (groupIndex - 1 + groupsData.length) % groupsData.length;
+            } else if (event.key === 'Home') {
+              nextIndex = 0;
+            } else if (event.key === 'End') {
+              nextIndex = groupsData.length - 1;
+            }
+            if (nextIndex !== null) {
+              event.preventDefault();
+              selectTab(nextIndex, true);
+            }
+          });
+          reveal(tab);
+          tabs.appendChild(tab);
+          tabElements.push(tab);
+
+          const panel = createElement('div', 'hh-menu-panel');
+          panel.id = panelId;
+          panel.setAttribute('role', 'tabpanel');
+          panel.setAttribute('aria-labelledby', tabId);
+          panel.hidden = true;
+
+          const panelHead = createElement('div', 'hh-menu-panel-head');
+          panelHead.appendChild(createElement('span', 'hh-menu-panel-meta', '共 ' + group.childLinks.length + ' 项'));
+          if (isNavigableLink(group.sourceLink)) {
+            const allLink = createElement('a', 'hh-menu-panel-all');
+            copyLink(group.sourceLink, allLink);
+            if (group.sourceIsActive) allLink.setAttribute('aria-current', 'page');
+            allLink.append(document.createTextNode('查看分类'));
+            const allIcon = createElement('i', 'iconfont icon-qianwang');
+            allIcon.setAttribute('aria-hidden', 'true');
+            allLink.appendChild(allIcon);
+            panelHead.appendChild(allLink);
+          }
+
+          const chips = createElement('ul', 'hh-menu-chips');
+          group.childLinks.forEach((childLink) => {
+            const childItem = childLink.closest('li');
+            const active = Boolean(childItem && childItem.classList.contains('active')) || childLink.classList.contains('active');
+            const chip = createElement('a', 'hh-menu-chip');
+            copyLink(childLink, chip);
+            chip.textContent = (childLink.textContent || '').trim();
+            if (active) {
+              chip.classList.add('is-active');
+              chip.setAttribute('aria-current', 'page');
+            }
+            const chipItem = createElement('li');
+            chipItem.appendChild(chip);
+            chips.appendChild(chipItem);
+          });
+          panel.append(panelHead, chips);
+          well.appendChild(panel);
+          panelElements.push(panel);
+        });
+
+        nav.append(tabs, well);
+        selectTab(selectedIndex);
+      }
+
+      const tagItems = Array.isArray(menuData.tags) ? menuData.tags.slice(0, 10) : [];
+      if (tagItems.length) {
+        nav.appendChild(createSectionHead('标签', tagItems.length + ' 个标签'));
+        const tagsCloud = createElement('div', 'hh-menu-tags');
+        tagsCloud.setAttribute('aria-label', '站点标签');
+        tagItems.forEach((tag) => {
+          if (!tag || !tag.name || !tag.url) return;
+          const tagCount = Number(tag.count);
+          const tagName = String(tag.name).trim();
+          if (!tagName) return;
+          const tagLink = createElement('a', 'hh-menu-tag');
+          tagLink.setAttribute('href', String(tag.url));
+          tagLink.setAttribute('rel', 'tag');
+          tagLink.setAttribute('title', tagName + '（' + (Number.isFinite(tagCount) ? tagCount : 0) + ' 篇文章）');
+          const hash = createElement('span', 'hh-menu-tag-hash', '#');
+          hash.setAttribute('aria-hidden', 'true');
+          tagLink.append(
+            hash,
+            createElement('span', 'hh-menu-tag-name', tagName),
+            createElement('span', 'hh-menu-tag-count', Number.isFinite(tagCount) ? String(tagCount) : '0')
+          );
+          reveal(tagLink);
+          tagsCloud.appendChild(tagLink);
+        });
+        if (tagsCloud.childElementCount) nav.appendChild(tagsCloud);
+      }
+
+      const themeModes = [
+        [THEMES.LIGHT, '日间', 'icon-qiansemoshi', '浅色模式'],
+        [THEMES.DARK, '夜间', 'icon-shensemoshi', '深色模式'],
+        [THEMES.SYSTEM, '跟随系统', 'icon-gensuixitong', '跟随系统']
+      ];
+      const themeSection = createElement('section', 'hh-menu-theme-wrap');
+      const themeHead = createElement('div', 'hh-menu-theme-head');
+      themeHead.append(
+        createElement('span', 'hh-menu-section-title', '阅读氛围'),
+        createElement('span', 'hh-menu-section-meta', '切换你的阅读光线')
+      );
+      const themeControl = createElement('div', 'hh-menu-theme');
+      themeControl.setAttribute('role', 'group');
+      themeControl.setAttribute('aria-label', '阅读主题');
+      themeModes.forEach(([mode, label, icon, title]) => {
+        const themeButton = createElement('button', 'hh-menu-theme-btn');
+        themeButton.type = 'button';
+        themeButton.setAttribute('data-theme-mode', mode);
+        themeButton.setAttribute('title', title);
+        themeButton.setAttribute('aria-pressed', 'false');
+        const themeIcon = createElement('i', 'iconfont ' + icon);
+        themeIcon.setAttribute('aria-hidden', 'true');
+        themeButton.append(themeIcon, createElement('span', 'hh-menu-theme-label', label));
+        themeControl.appendChild(themeButton);
+      });
+      themeSection.append(themeHead, themeControl);
+      reveal(themeSection);
+      nav.appendChild(themeSection);
+
+      const footer = createElement('div', 'hh-menu-foot');
+      footer.setAttribute('role', 'group');
+      footer.setAttribute('aria-label', '快捷工具');
+
+      const searchButton = createElement('button', 'hh-menu-tool');
+      searchButton.type = 'button';
+      searchButton.setAttribute('aria-label', '打开站内搜索');
+      const searchIcon = createElement('i', 'iconfont icon-search');
+      searchIcon.setAttribute('aria-hidden', 'true');
+      searchButton.append(searchIcon, createElement('span', '', '搜索'));
+      searchButton.addEventListener('click', () => {
+        closeMobileMenu(() => {
+          const searchTrigger = document.getElementById('search-btn');
+          if (searchTrigger) searchTrigger.click();
+          const searchInput = document.getElementById('s');
+          if (searchInput) searchInput.focus({ preventScroll: true });
+        });
+      });
+      footer.appendChild(searchButton);
+
+      const randomSource = document.querySelector('#navbar .navbar-icon a[href*="random=true"]');
+      if (randomSource) {
+        const randomTool = createElement('a', 'hh-menu-tool');
+        copyLink(randomSource, randomTool);
+        randomTool.setAttribute('aria-label', '随机进入一篇文章');
+        const randomIcon = createElement('i', 'iconfont icon-random');
+        randomIcon.setAttribute('aria-hidden', 'true');
+        randomTool.append(randomIcon, createElement('span', '', '随机漫步'));
+        footer.appendChild(randomTool);
+      }
+
+      const topButton = createElement('button', 'hh-menu-tool');
+      topButton.type = 'button';
+      topButton.setAttribute('aria-label', '回到页面顶部');
+      const topIcon = createElement('i', 'iconfont icon-huidaodingbu');
+      topIcon.setAttribute('aria-hidden', 'true');
+      topButton.append(topIcon, createElement('span', '', '回顶部'));
+      topButton.addEventListener('click', () => {
+        closeMobileMenu(() => $('#nav-backtop').trigger('click'));
+      });
+      footer.appendChild(topButton);
+      sheet.appendChild(footer);
+
+      overlay.addEventListener('click', () => closeMobileMenu());
+      closeButton.addEventListener('click', () => closeMobileMenu());
+
+      let touchStartY = 0;
+      let dragDistance = 0;
+      let isDragging = false;
+      grip.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) return;
+        isDragging = true;
+        dragDistance = 0;
+        touchStartY = event.touches[0].clientY;
+      }, { passive: true });
+      grip.addEventListener('touchmove', (event) => {
+        if (!isDragging) return;
+        dragDistance = Math.max(0, event.touches[0].clientY - touchStartY);
+        if (event.cancelable) event.preventDefault();
+        sheet.classList.add('is-dragging');
+        sheet.style.setProperty('--hh-menu-drag', Math.min(dragDistance, 160) + 'px');
+      }, { passive: false });
+      const finishDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        sheet.classList.remove('is-dragging');
+        sheet.style.removeProperty('--hh-menu-drag');
+        if (dragDistance > 72) closeMobileMenu();
+      };
+      grip.addEventListener('touchend', finishDrag);
+      grip.addEventListener('touchcancel', finishDrag);
+
+      return { sheet, overlay };
+    };
+
+    const openMobileMenu = () => {
+      if (closing || document.getElementById(menuId)) return;
+      const mount = document.getElementById('mobile-nav');
+      if (!mount) return;
+
+      lastFocusedElement = document.getElementById('menu-line') || document.activeElement;
+      const menu = buildMobileMenu();
+      if (!menu) return;
+
+      mount.append(menu.overlay, menu.sheet);
+      syncThemeControls(getStoredThemeMode());
+      document.documentElement.classList.add('hh-menu-locked');
+      document.body.classList.add('hh-menu-locked');
+      const menuButton = document.getElementById('menu-line');
+      if (menuButton) menuButton.setAttribute('aria-expanded', 'true');
+
+      // 先让浏览器记录初始状态，再打开浮层，确保首帧过渡生效。
+      menu.overlay.getBoundingClientRect();
+      menu.overlay.classList.add('open');
+      menu.sheet.classList.add('open');
+      // 等浮层由 visibility:hidden 变为可见后再聚焦，避免 focus 被忽略。
+      window.setTimeout(() => {
+        if (document.contains(menu.sheet)) menu.sheet.focus({ preventScroll: true });
+      }, 50);
+    };
+
+    const menuButton = document.getElementById('menu-line');
+    if (menuButton) {
+      menuButton.addEventListener('click', (event) => {
+        event.preventDefault();
+        if (document.getElementById(menuId)) {
+          closeMobileMenu();
+        } else {
+          openMobileMenu();
+        }
+      });
     }
-  });
 
-  // 点击关闭按钮关闭侧边栏
-  $(document).on('click', '#mobile-close-btn', function () {
-    closeSidebar();
-  });
+    document.addEventListener('keydown', (event) => {
+      const sheet = document.getElementById(menuId);
+      if (!sheet || !sheet.classList.contains('open')) return;
 
-  // 关闭侧边栏的函数
-  const closeSidebar = () => {
-    const $navComponents = $('#nav-components');
-    const $mobileNavBg = $('#mobile-nav-bg');
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMobileMenu();
+        return;
+      }
+      if (event.key !== 'Tab') return;
 
-    // 移除 open 类并添加关闭动画
-    $navComponents.removeClass('open');
+      const focusable = Array.from(
+        sheet.querySelectorAll('a[href], button:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])')
+      ).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        sheet.focus();
+        return;
+      }
 
-    // 淡出背景
-    $mobileNavBg.css({
-      'opacity': 0,
-      'visibility': 'hidden'
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const activeInside = sheet.contains(document.activeElement);
+      if (!activeInside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     });
 
-    // 动画结束后清理侧边栏
-    $navComponents.one('transitionend', function () {
-      $navComponents.remove();
-      $mobileNavBg.remove();
-      $('body').css('overflow', '');
-    });
-  };
-  /*---------------------手机端导航栏end---------------------*/
+    const closeOnDesktop = () => {
+      if (window.innerWidth >= 768 && document.getElementById(menuId)) closeMobileMenu();
+    };
+    const handleDesktopChange = (event) => {
+      if (event.matches) closeOnDesktop();
+    };
+    if (typeof desktopMedia.addEventListener === 'function') {
+      desktopMedia.addEventListener('change', handleDesktopChange);
+    } else if (typeof desktopMedia.addListener === 'function') {
+      desktopMedia.addListener(handleDesktopChange);
+    }
+    window.addEventListener('resize', closeOnDesktop, { passive: true });
+  })();
+  /*---------------------手机端导航栏 end---------------------*/
+
 
   /*---------------------搜索框按钮开始---------------------*/
-  // 点击搜索按钮时，显示搜索面板
-  $('#search-btn').click(function () {
-    $('.main-search').addClass('open');
-    $('body').css('overflow', 'hidden');
-  });
+  let hhSearchLastFocus = null;
 
-  // 点击搜索关闭按钮时，隐藏搜索面板
-  $('.search-box').on('click', '#search-close-btn', function () {
+  function closeSearch(restoreFocus) {
     $('.main-search').removeClass('open');
     $('body').css('overflow', '');
+    if (restoreFocus && hhSearchLastFocus && document.contains(hhSearchLastFocus) && typeof hhSearchLastFocus.focus === 'function') {
+      hhSearchLastFocus.focus({ preventScroll: true });
+    }
+  }
+
+  // 点击搜索按钮时，显示搜索面板并聚焦输入框
+  $('#search-btn').click(function () {
+    hhSearchLastFocus = document.activeElement;
+    $('.main-search').addClass('open');
+    $('body').css('overflow', 'hidden');
+    window.setTimeout(function () {
+      const searchInput = document.getElementById('s');
+      if (searchInput && $('.main-search').hasClass('open')) {
+        searchInput.focus({ preventScroll: true });
+      }
+    }, 50);
+  });
+
+  // 点击搜索关闭按钮时，隐藏搜索面板并归还焦点
+  $('.search-box').on('click', '#search-close-btn', function () {
+    closeSearch(true);
+  });
+
+  // 按 Escape 可关闭搜索面板
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && $('.main-search').hasClass('open')) {
+      event.preventDefault();
+      closeSearch(true);
+    }
   });
   /*---------------------搜索框按钮结束---------------------*/
 
@@ -459,8 +910,7 @@ $(document).ready(function () {
     const $target = $(event.target);
     // 隐藏搜索框
     if (!$target.closest('.search-box, #search-btn').length && $('.search-box').is(':visible')) {
-      $('.main-search').removeClass('open');
-      $('body').css('overflow', '');
+      closeSearch(false);
     }
     // 隐藏海报面板
     if (!$target.closest('.poster-box, #poster-btn, .down-btn-box').length && $('.poster-box').is(':visible')) {

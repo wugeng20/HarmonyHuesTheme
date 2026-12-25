@@ -17,7 +17,7 @@ $this->need('components/header.php');
 
 <!--主体st-->
 <main>
-  <div class="container p-2 px-lg-3 px-xl-3">
+  <div class="container p-1 p-md-2 mt-2">
     <!-- 面包屑 -->
     <?php $this->need('components/breadcrumb.php'); ?>
     <div class="row no-gutters">

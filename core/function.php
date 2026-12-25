@@ -174,6 +174,28 @@ function themeInit($self)
 }
 
 /**
+ * 判断文章或独立页面是否显示侧边栏。
+ *
+ * 全局单栏优先；未保存过 showSidebar 字段时沿用后台声明的默认双栏。
+ *
+ * @param  Typecho_Widget $archive
+ * @return bool
+ */
+function hh_should_show_sidebar($archive)
+{
+    if (Helper::options()->indexLayout) {
+        return false;
+    }
+
+    $showSidebar = $archive->fields->showSidebar;
+    if ($showSidebar === null || $showSidebar === '') {
+        return true;
+    }
+
+    return $showSidebar !== '0' && $showSidebar !== false;
+}
+
+/**
  * 建站天数
  * @param  string $launchDate
  * @return int
